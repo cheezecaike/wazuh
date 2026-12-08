@@ -1,0 +1,45 @@
+<!-- Parent for firewall lines: no program name, matched by content -->
+<decoder name="unifi">
+  <prematch type="pcre2">DESCR="</prematch>
+</decoder>
+
+<decoder name="unifi-firewall">
+  <parent>unifi</parent>
+  <regex type="pcre2">\[([^\]]+)\] DESCR="([^"]*)" IN=(\S*) OUT=(\S*) MAC=\S* SRC=(\S+) DST=(\S+) .*?PROTO=(\w+) SPT=(\d+) DPT=(\d+)</regex>
+  <order>rule_name,rule_descr,in_iface,out_iface,srcip,dstip,protocol,srcport,dstport</order>
+</decoder>
+
+<decoder name="unifi-firewall-noports">
+  <parent>unifi</parent>
+  <regex type="pcre2">\[([^\]]+)\] DESCR="([^"]*)" IN=(\S*) OUT=(\S*) MAC=\S* SRC=(\S+) DST=(\S+) .*?PROTO=(\w+)</regex>
+  <order>rule_name,rule_descr,in_iface,out_iface,srcip,dstip,protocol</order>
+</decoder>
+
+<!-- Parent for CEF lines: matched by program name -->
+<decoder name="unifi-cef">
+  <program_name>CEF</program_name>
+</decoder>
+
+<decoder name="unifi-cef-ips">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2">(?:CEF:)?\d+\|([^|]*)\|([^|]*)\|[^|]*\|(\d+)\|([^|]*)\|(\d+)\|.*? proto=(\w+) spt=(\d+) dpt=(\d+) act=(\w+) .*?UNIFIrisk=(\w+) UNIFIpolicyName=(.*?) UNIFIpolicyType=(\S+) UNIFIdirection=(\w+) .*? dst=(\S+) UNIFIsrcClientAlias=.*? UNIFIsrcClientHostname=(\S+) UNIFIsrcClientMac=(\S+) .*?UNIFIipsSignature=(.*?) UNIFIipsSignatureId=(\d+)</regex>
+  <order>cef_vendor,cef_product,cef_class_id,cef_name,cef_severity,protocol,srcport,dstport,action,risk,policy_name,policy_type,direction,dstip,src_host,src_mac,ips_signature,ips_signature_id</order>
+</decoder>
+
+<decoder name="unifi-cef-ips-basic">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2">(?:CEF:)?\d+\|([^|]*)\|([^|]*)\|[^|]*\|(\d+)\|([^|]*)\|(\d+)\|.*?UNIFIipsSignature=(.*?) UNIFIipsSignatureId=(\d+)</regex>
+  <order>cef_vendor,cef_product,cef_class_id,cef_name,cef_severity,ips_signature,ips_signature_id</order>
+</decoder>
+
+<decoder name="unifi-cef-header">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2">(?:CEF:)?\d+\|([^|]*)\|([^|]*)\|[^|]*\|(\d+)\|([^|]*)\|(\d+)\|</regex>
+  <order>cef_vendor,cef_product,cef_class_id,cef_name,cef_severity</order>
+</decoder>
+
+<!-- Decoder for unifi CEF firewall rules/app blocking -->
+<decoder name="unifi-cef-fw">
+  <parent>unifi-cef</parent>
+  <regex type="pcre2">(?:CEF:)?\d+\|([^|]*)\|([^|]*)\|[^|]*\|(\d+)\|([^|]*)\|(\d+)\|.*? proto=(\w+) spt=(\d+) dpt=(\d+) act=(\w+) app=(.*?) UNIFIrisk=(\w+) UNIFIpolicyName=(.*?) UNIFIpolicyType=(\S+) UNIFIdirection=(\w+) .*? dst=(\S+) UNIFIsrcClientAlias=.*? UNIFIsrcClientHostname=(\S+) UNIFIsrcClientIp=(\S+) UNIFIsrcClientMac=(\S+) .*?UNIFIfirewallPolicy=(.*?) UNIFI</regex>
+  <order>cef_vendor,cef_product,cef_class_id,cef_name,cef_severity,protocol,srcport,dstport,action,app,risk,policy_name,policy_type,direction,dstip,src_host,srcip,src_mac,fw_policy</order>
